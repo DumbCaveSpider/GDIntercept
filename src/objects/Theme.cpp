@@ -20,7 +20,7 @@ CCSize Theme::Font::getTrueFontSize() const {
 
 void Theme::Theme::load() {
     Mod* mod = Mod::get();
-    const std::filesystem::path themesDir = mod->getConfigDir() / "themes";
+    const asp::fs::Path themesDir = mod->getConfigDir() / "themes";
 
     (void) utils::file::createDirectoryAll(themesDir);
 
@@ -30,18 +30,18 @@ void Theme::Theme::load() {
     mod->setSavedValue("themes", Theme::CACHED_THEMES.keys());
 }
 
-void Theme::Theme::loadDirectory(const std::filesystem::path& path) {
-    const Result<std::vector<std::filesystem::path>> dir = utils::file::readDirectory(path);
+void Theme::Theme::loadDirectory(asp::fs::PathView path) {
+    const auto dir = utils::file::readDirectory(path);
 
-    ESCAPE_WHEN(dir.isErr(), log::warn("Failed to read directory {}: {}", path, dir.err().value_or("Unknown error")));
+    ESCAPE_WHEN(dir.isErr(), log::warn("Failed to read directory {}", path.string()));
 
     for (const auto& file : dir.unwrap()) {
-        CONTINUE_WHEN(file.extension() != ".json");
+        CONTINUE_WHEN(file.extension() != "json");
 
-        const Result<std::string> text = utils::file::readString(file);
+        const auto text = utils::file::readString(file);
 
         if (text.isErr()) {
-            log::warn("Failed to read theme file {}: {}", file, text.err().value_or("Unknown error"));
+            log::warn("Failed to read theme file {}", file.string());
             continue;
         }
 
@@ -50,9 +50,9 @@ void Theme::Theme::loadDirectory(const std::filesystem::path& path) {
         if (theme.contains("name") && theme.contains("theme")) try {
             Theme::CACHED_THEMES.insert(theme.at("name").get<std::string>(), Theme::createTheme(theme.at("theme")));
         } catch (const json::exception& e) {
-            log::warn("Failed to parse theme file {}: {}", file, e.what());
+            log::warn("Failed to parse theme file {}: {}", file.string(), e.what());
         } else {
-            log::info("Skipped parsing JSON file {}", file);
+            log::info("Skipped parsing JSON file {}", file.string());
         }
     }
 }
